@@ -21,7 +21,10 @@
  * 3. **New intentions**, drawn by affinity until the day has `density` of
  *    them (counting the carried ones), each in a window the tool suits:
  *    meals morning or evening, the workbench in daylight, walks in
- *    daylight, records and reflection in the evening. The window shrinks
+ *    daylight, records and reflection in the evening; a book in the
+ *    afternoon or evening, television in the evening or late afternoon,
+ *    exercise early or late in the afternoon, washing up first thing or
+ *    last, the window late morning or late afternoon. The window shrinks
  *    around any slot a habit already claims.
  *
  * The plan is deliberately plain. The interesting part of M0.3 is what
@@ -60,6 +63,26 @@ export const TOOL_WINDOWS: Readonly<Record<ToolId, readonly { from: number; to: 
   take_a_walk: [
     { from: 4, to: 5 }, // morning, 08:00–12:00
     { from: 7, to: 8 }, // afternoon, 14:00–18:00
+  ],
+  read: [
+    { from: 6, to: 8 }, // afternoon, 12:00–18:00
+    { from: 9, to: 11 }, // evening, 18:00–00:00
+  ],
+  watch_tv: [
+    { from: 9, to: 11 }, // evening, 18:00–00:00
+    { from: 7, to: 8 }, // afternoon, 14:00–18:00
+  ],
+  exercise: [
+    { from: 3, to: 4 }, // early, 06:00–10:00
+    { from: 8, to: 9 }, // late afternoon, 16:00–20:00
+  ],
+  wash_up: [
+    { from: 3, to: 4 }, // morning, 06:00–10:00
+    { from: 10, to: 11 }, // late evening, 20:00–00:00
+  ],
+  look_out_window: [
+    { from: 5, to: 6 }, // late morning, 10:00–14:00
+    { from: 8, to: 9 }, // late afternoon, 16:00–20:00
   ],
   sleep: [], // never planned
 };

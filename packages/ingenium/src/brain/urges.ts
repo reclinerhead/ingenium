@@ -14,15 +14,20 @@
  * during Walt's week; when it does, it goes here, and the catalog tags the
  * tools that answer it.
  *
- * | Urge       | Fed by                                  | M0 tool                           |
- * |------------|-----------------------------------------|-----------------------------------|
- * | `consume`  | hunger                                  | eat                               |
- * | `rest`     | fatigue                                 | sleep, music                      |
- * | `express`  | boredom                                 | pursue_hobby, take_a_walk (weakly)|
- * | `fix`      | boredom, a bad mood                     | pursue_hobby                      |
- * | `approach` | loneliness                              | none in M0                        |
- * | `withdraw` | arousal, a bad mood                     | reflect, music                    |
- * | `flee`     | very high arousal with a bad mood       | none in M0                        |
+ * | Urge       | Fed by                            | M0 tool        | Also answers it, off the urge path                     |
+ * |------------|-----------------------------------|----------------|--------------------------------------------------------|
+ * | `consume`  | hunger                            | eat            |                                                        |
+ * | `rest`     | fatigue                           | sleep, music   | watch_tv, wash_up                                      |
+ * | `express`  | boredom                           | pursue_hobby   | take_a_walk, exercise, read, watch_tv, look_out_window |
+ * | `fix`      | boredom, a bad mood               | pursue_hobby   | exercise                                               |
+ * | `approach` | loneliness                        | none in M0     |                                                        |
+ * | `withdraw` | arousal, a bad mood               | reflect, music | read, wash_up, look_out_window                         |
+ * | `flee`     | very high arousal with a bad mood | none in M0     |                                                        |
+ *
+ * The tools in the last column answer the urge more weakly than the one the
+ * urge rule reaches for, so they are planned, impulsive, or habitual, never
+ * urge-driven. One exception: when he is too tired for the workbench,
+ * `express` falls to `watch_tv` (tools/catalog.ts).
  *
  * `approach` with no tool is deliberate: a Recluse's loneliness has nowhere
  * to go, and `urge.unmet` is the event that says so. That gap is a story,

@@ -62,11 +62,13 @@ describe("brainHooks on the loop", () => {
   });
 
   it("logs the Recluse's unmet approach urge once per stretch: once pulling, once urgent (#13)", () => {
-    // Loneliness climbs all week and nothing brings it down. Approach goes
+    // Loneliness climbs all week and nothing brings it down: this seed has
+    // no walk in it, and no other tool touches loneliness. Approach goes
     // unanswered from the first slot it clears the floor, is interrupted
     // many times by stronger urges, and steps up once when loneliness goes
     // urgent. That is two stretches, so two events, however many times a
     // meal or a nap won the slot in between.
+    expect(week.events.some((e) => e.type === "tool.used" && e.data.tool === "take_a_walk")).toBe(false);
     const lonely = week.events.find((e) => e.type === "need.crossed" && e.data.need === "loneliness" && e.data.to === "urgent");
     expect(lonely).toBeDefined();
     const unmet = week.events.filter((e) => e.type === "urge.unmet");
@@ -81,18 +83,22 @@ describe("brainHooks on the loop", () => {
     // Once loneliness is urgent, drift's pressure term drags mood down every
     // slot. The mood band crossing that follows must point back at the
     // loneliness crossing, or "why did his mood drop?" answers "nothing".
-    // Ten days, not the week: a whim to walk (#16) lifts his mood and
-    // shaves loneliness, and with this seed that holds the drop off until
-    // day 10. The drop still comes, and it still cites the crossing.
-    const run = runSim({ seed: 1, days: 10, hooks: brainHooks() });
-    const lonely = run.events.find((e) => e.type === "need.crossed" && e.data.need === "loneliness" && e.data.to === "urgent")!;
-    const drop = run.events.find((e) => e.type === "mood.shifted" && e.data.to === "low" && e.id > lonely.id);
+    // This seed's whims are television, a wash, and a book (the catalog's
+    // size reshuffles every impulse, #22), and none of them touches
+    // loneliness: it goes urgent on Friday at noon and the drop comes
+    // inside the week, on Sunday evening.
+    const lonely = week.events.find((e) => e.type === "need.crossed" && e.data.need === "loneliness" && e.data.to === "urgent")!;
+    expect([lonely.day, lonely.slot]).toEqual([5, 6]);
+    const drop = week.events.find((e) => e.type === "mood.shifted" && e.data.to === "low" && e.id > lonely.id);
     expect(drop).toBeDefined();
+    expect([drop!.day, drop!.slot]).toEqual([7, 9]);
     expect(drop!.causes).toContain(lonely.id);
     // And the chain continues: the urgent crossing cites the low one. The
     // latest low crossing before it, since a walk can take loneliness back
-    // to ok for a day and the climb into low then happens again.
-    const lows = run.events.filter((e) => e.type === "need.crossed" && e.data.need === "loneliness" && e.data.to === "low" && e.id < lonely.id);
+    // to ok for a day and the climb into low then happens again. Here he
+    // never walks, so there is exactly one.
+    const lows = week.events.filter((e) => e.type === "need.crossed" && e.data.need === "loneliness" && e.data.to === "low" && e.id < lonely.id);
+    expect(lows).toHaveLength(1);
     expect(lonely.causes).toContain(lows.at(-1)!.id);
   });
 

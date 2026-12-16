@@ -4,6 +4,7 @@ import { initialBands } from "../brain/bands.ts";
 import { INITIAL_BRAIN_STATE } from "../brain/state.ts";
 import type { Habit } from "../habits/observer.ts";
 import { streams } from "../rng.ts";
+import { TOOL_IDS } from "../tools/catalog.ts";
 import { type Briefing, brief } from "./briefing.ts";
 import { shapePlan, validatePlan } from "./plan.ts";
 import { TOOL_WINDOWS, stubPlanner } from "./planner.ts";
@@ -73,15 +74,79 @@ describe("stubPlanner", () => {
   });
 
   it("places habits first: no intention window includes a habit's slot when another window is open", () => {
+    // With four intentions a day drawn from ten tools, a late draw can find
+    // every window of its tool already taken (exercise and washing up share
+    // 06:00–10:00 with these two habits, and their other window is an hour
+    // everything else wants). The planner then falls back to a taken window
+    // rather than plan nothing, so the rule is held as stated: an intention
+    // sits on a habit's slot only when its tool had no window left open.
+    const habitSlots = [3, 4];
+    let onHabit = 0;
+    let total = 0;
     for (let seed = 1; seed <= 20; seed++) {
       const b = briefing({ habits: [habit("pursue_hobby", 4), habit("eat", 3, "h2")] });
       const v = validatePlan(stubPlanner(b, RECLUSE_MIND, streams(seed).get("plan")));
       if (!v.ok) throw new Error("invalid");
       for (const i of v.plan.intentions) {
-        expect(i.from <= 4 && 4 <= i.to).toBe(false);
-        expect(i.from <= 3 && 3 <= i.to).toBe(false);
+        total++;
+        if (!habitSlots.some((s) => i.from <= s && s <= i.to)) continue;
+        onHabit++;
+        // Everything claimed apart from this intention: the habits' slots
+        // and the other intentions' windows.
+        const taken = new Set(habitSlots);
+        for (const o of v.plan.intentions) if (o !== i) for (let s = o.from; s <= o.to; s++) taken.add(s);
+        for (const w of TOOL_WINDOWS[i.tool]) {
+          for (let s = w.from; s <= w.to; s++) expect(taken.has(s)).toBe(true);
+        }
       }
     }
+    // The fallback is the exception: 4 of these 80 intentions.
+    expect(total).toBe(80);
+    expect(onHabit).toBeLessThanOrEqual(4);
+  });
+
+  it("gives the five quiet tools the windows they suit (#22)", () => {
+    expect(TOOL_WINDOWS.read).toEqual([
+      { from: 6, to: 8 }, // afternoon
+      { from: 9, to: 11 }, // evening
+    ]);
+    expect(TOOL_WINDOWS.watch_tv).toEqual([
+      { from: 9, to: 11 }, // evening
+      { from: 7, to: 8 }, // afternoon
+    ]);
+    expect(TOOL_WINDOWS.exercise).toEqual([
+      { from: 3, to: 4 }, // early
+      { from: 8, to: 9 }, // late afternoon
+    ]);
+    expect(TOOL_WINDOWS.wash_up).toEqual([
+      { from: 3, to: 4 }, // morning
+      { from: 10, to: 11 }, // late evening
+    ]);
+    expect(TOOL_WINDOWS.look_out_window).toEqual([
+      { from: 5, to: 6 }, // late morning
+      { from: 8, to: 9 }, // late afternoon
+    ]);
+  });
+
+  it("has well-formed windows for every tool in the catalog, and only sleep has none", () => {
+    expect(Object.keys(TOOL_WINDOWS).sort()).toEqual([...TOOL_IDS].sort());
+    for (const id of TOOL_IDS) {
+      expect(TOOL_WINDOWS[id].length === 0).toBe(id === "sleep");
+      for (const w of TOOL_WINDOWS[id]) {
+        expect(Number.isInteger(w.from) && Number.isInteger(w.to)).toBe(true);
+        expect(0 <= w.from && w.from <= w.to && w.to <= 11).toBe(true);
+      }
+    }
+  });
+
+  it("draws from the whole catalog: across seeds every tool but sleep gets planned", () => {
+    const planned = new Set<string>();
+    for (let seed = 1; seed <= 60; seed++) {
+      const v = validatePlan(stubPlanner(briefing(), RECLUSE_MIND, streams(seed).get("plan")));
+      if (!v.ok) throw new Error(v.errors.join("; "));
+      for (const i of v.plan.intentions) planned.add(i.tool);
+    }
+    expect([...planned].sort()).toEqual(TOOL_IDS.filter((id) => id !== "sleep").sort());
   });
 
   it("keeps a carried intention at its priority", () => {
