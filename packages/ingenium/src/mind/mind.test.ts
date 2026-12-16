@@ -102,6 +102,38 @@ describe("the mind on the loop", () => {
   });
 });
 
+describe("the week's texture across seeds (#22)", () => {
+  // A waking slot is one he didn't sleep through; an idle one is a waking
+  // slot where the scheduler reached rule 6 and chose nothing.
+  const weeks = Array.from({ length: 20 }, (_, i) => runSim({ seed: i + 1, days: 7, hooks: standardHooks() }));
+  const chosen = weeks.flatMap((w) => byType(w.events, "tool.chosen"));
+
+  it("leaves less than 30% of his waking slots idle", () => {
+    // Six tools and three plans a day left about 37% idle. Eleven tools and
+    // four plans leave about 25%: two slots a day, most of them between
+    // late morning and dinner.
+    expect(chosen).toHaveLength(20 * 7 * 12);
+    const waking = chosen.filter((e) => e.data.tool !== "sleep");
+    const idle = waking.filter((e) => e.data.tool === null);
+    expect(idle.every((e) => e.data.rule === "idle")).toBe(true);
+    expect(idle.length / waking.length).toBeLessThan(0.3);
+    // Not by sleeping less or more: about eight waking slots a day.
+    expect(waking.length / (20 * 7)).toBeGreaterThan(7.5);
+    expect(waking.length / (20 * 7)).toBeLessThan(8.5);
+  });
+
+  it("uses every quiet tool, by plan, whim, or habit and never by urge", () => {
+    // Television is left out of the second half: too tired for the
+    // workbench and still bored, an urge may reach it (catalog.test.ts).
+    for (const tool of ["read", "watch_tv", "exercise", "wash_up", "look_out_window", "take_a_walk"]) {
+      const uses = chosen.filter((e) => e.data.tool === tool);
+      expect(uses.length).toBeGreaterThan(0);
+      if (tool === "watch_tv") continue;
+      for (const e of uses) expect(["intention", "impulse", "habit"]).toContain(e.data.rule);
+    }
+  });
+});
+
 describe("when the brain overrides the mind", () => {
   // A willpower too shallow to hold anything (depth 0.05 makes any gap cost
   // more than a full bar) and a mind that wants music all day: the brain
@@ -117,7 +149,20 @@ describe("when the brain overrides the mind", () => {
       mind: {
         weights: () => ({
           ...RECLUSE_MIND,
-          affinity: { ...RECLUSE_MIND.affinity, listen_to_music: 1, pursue_hobby: 0.1, eat: 0.1, reflect: 0.1 },
+          affinity: {
+            ...RECLUSE_MIND.affinity,
+            listen_to_music: 1,
+            pursue_hobby: 0.1,
+            eat: 0.1,
+            reflect: 0.1,
+            // The quiet tools too, or a book and the window crowd the
+            // record player out of a one-intention day.
+            read: 0.1,
+            watch_tv: 0.1,
+            exercise: 0.1,
+            wash_up: 0.1,
+            look_out_window: 0.1,
+          },
           density: 1,
         }),
       },

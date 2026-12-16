@@ -26,6 +26,24 @@
  * | `pursue_hobby`    | express, fix         | not exhausted        |
  * | `reflect`         | withdraw             | unsettled            |
  * | `take_a_walk`     | express (weakly)     | not tired            |
+ * | `read`            | withdraw, express    | not worn out         |
+ * | `watch_tv`        | rest, express        |                      |
+ * | `exercise`        | express, fix         | rested               |
+ * | `wash_up`         | withdraw, rest       |                      |
+ * | `look_out_window` | withdraw, express    |                      |
+ *
+ * The last six are **off the urge path**: each answers its urges more
+ * weakly than a tool above it that is available whenever it is, so
+ * `bestToolFor` never returns one of them while that tool can be used. He
+ * does them because he planned to, on a whim, or out of habit. Each of the
+ * five quiet ones still answers two urges where it honestly can, because an
+ * intention costs willpower only against urges its tool doesn't answer at
+ * all (brain/scheduler.ts `servedBy`), and a plan for a tool that answers
+ * one narrow urge is expensive to hold.
+ *
+ * The one exception is deliberate. Past the workbench's gate nothing else
+ * answers `express`, so too tired to tinker and still bored, he watches
+ * television.
  *
  * Effects may depend on state. Eating when not hungry satisfies less; the
  * same meal that fixes a real hunger barely registers after a snack.
@@ -39,9 +57,22 @@
 import { type BrainState, type Level, LEVELS, type Needs, clamp, clamp01, levelOf, round4 } from "../brain/state.ts";
 import type { Urge } from "../brain/urges.ts";
 
-// `take_a_walk` is appended at the end so every catalog-order tie-break
-// among the first five is unchanged.
-export const TOOL_IDS = ["eat", "sleep", "listen_to_music", "pursue_hobby", "reflect", "take_a_walk"] as const;
+// New tools are appended, never inserted, so every catalog-order tie-break
+// among the earlier ones is unchanged: `take_a_walk` after the first five,
+// then the five quiet tools after the first six.
+export const TOOL_IDS = [
+  "eat",
+  "sleep",
+  "listen_to_music",
+  "pursue_hobby",
+  "reflect",
+  "take_a_walk",
+  "read",
+  "watch_tv",
+  "exercise",
+  "wash_up",
+  "look_out_window",
+] as const;
 export type ToolId = (typeof TOOL_IDS)[number];
 
 /**
@@ -168,6 +199,82 @@ export const TOOLS: Readonly<Record<ToolId, Tool>> = {
         arousal: -0.1,
       };
     },
+  },
+
+  // The five quiet tools. None changes loneliness and none answers
+  // `approach`: only a walk gets him out of the house, and nothing gets him
+  // company. None can delight either: the best of them is well short of the
+  // accident threshold in any state (habits/observer.ts).
+
+  read: {
+    id: "read",
+    // A book is a place to go, and something to do. Weaker than a record on
+    // `withdraw` and than the workbench on `express`, so neither urge ever
+    // reaches for it.
+    satisfies: { withdraw: 0.5, express: 0.3 },
+    // The page swims when he is worn out.
+    available: (s) => s.needs.fatigue < 0.8,
+    effects: () => ({
+      needs: { boredom: -0.2 },
+      mood: 0.1,
+      arousal: -0.1,
+    }),
+  },
+
+  watch_tv: {
+    id: "watch_tv",
+    // Half rest, half something to look at. No condition: it asks nothing
+    // of him. That is what makes it the one quiet tool on the urge path:
+    // past the workbench's gate (fatigue 0.85) the walk, the book, and the
+    // exercise are gated out too, and television is the best answer to
+    // `express` that is left. It does not answer `fix`, so that urge still
+    // goes unanswered there.
+    satisfies: { rest: 0.3, express: 0.3 },
+    effects: () => ({
+      // It passes the time and little else: the outcome lands just under
+      // "good", so an evening of television is not something to build on.
+      needs: { boredom: -0.15, fatigue: -0.03 },
+      mood: 0.05,
+    }),
+  },
+
+  exercise: {
+    id: "exercise",
+    // Something to do with the restlessness, and with a bad mood. Weaker
+    // than the workbench on both, and gated out long before it is.
+    satisfies: { express: 0.4, fix: 0.4 },
+    // Only when rested. The strictest gate in the catalog.
+    available: (s) => s.needs.fatigue < 0.6,
+    effects: () => ({
+      // It costs: tired after, and hungry sooner. The lift is real.
+      needs: { boredom: -0.2, fatigue: 0.15, hunger: 0.05 },
+      mood: 0.15,
+      arousal: 0.15,
+    }),
+  },
+
+  wash_up: {
+    id: "wash_up",
+    // A door that locks and hot water. There is no hygiene need behind it:
+    // washing is something he plans, not something that presses.
+    satisfies: { withdraw: 0.4, rest: 0.2 },
+    effects: () => ({
+      needs: { fatigue: -0.03 },
+      mood: 0.08,
+      arousal: -0.15,
+    }),
+  },
+
+  look_out_window: {
+    id: "look_out_window",
+    // The street from behind the curtain. He watches it; he isn't in it,
+    // which is why it leaves loneliness where it was.
+    satisfies: { withdraw: 0.3, express: 0.2 },
+    effects: () => ({
+      needs: { boredom: -0.1 },
+      mood: 0.03,
+      arousal: -0.05,
+    }),
   },
 };
 

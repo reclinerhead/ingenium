@@ -65,10 +65,26 @@ export const RECLUSE_MIND: MindWeights = {
     eat: 0.5,
     // The body schedules sleep.
     sleep: 0,
+    // A book is the next best thing to the workbench, and he plans one
+    // most days.
+    read: 0.7,
+    // He'd tell you he hardly watches it.
+    watch_tv: 0.4,
+    // He means to keep fit about as much as he means to get out.
+    exercise: 0.15,
+    // A proper wash belongs to a day that is in order. He plans one when
+    // he thinks of it.
+    wash_up: 0.4,
+    // He keeps an eye on the street, from inside.
+    look_out_window: 0.5,
   },
-  // Three things a day. A Socialite would plan six; a Recluse's days are
-  // long and he likes them empty.
-  density: 3,
+  // Four things a day. A Socialite would plan six; a Recluse's days are
+  // long, and he still likes a couple of hours of each one empty. Set with
+  // the catalog (#22): at three, a third of his waking day sat idle however
+  // many tools there were to plan; at five the day fills further, but he
+  // holds so many plans against his urges that losing a fight with himself
+  // becomes a weekly event, which is a different Walt.
+  density: 4,
   // Loosely held. His intentions are real but he doesn't grip them; the
   // first strong urge to the contrary usually wins. A Warden would be 1.5.
   fidelity: 0.8,
